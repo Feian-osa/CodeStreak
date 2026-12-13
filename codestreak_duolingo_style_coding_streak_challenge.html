@@ -1,0 +1,1385 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CodeStreak — Keep Your Flame Alive</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      --bg-primary: #131f24;
+      --bg-card: #1a2a32;
+      --border-card: #293e48;
+      --flame-glow: rgba(255, 150, 0, 0.25);
+    }
+
+    body {
+      background-color: var(--bg-primary);
+      color: #f1f5f9;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    /* Duolingo Tactile 3D Button */
+    .duo-btn {
+      position: relative;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+    }
+    .duo-btn:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 0px 0 0 transparent !important;
+    }
+
+    /* Urgent Danger Pulse Border */
+    @keyframes dangerPulse {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45), inset 0 0 24px rgba(239, 68, 68, 0.12);
+        border-color: rgba(239, 68, 68, 0.75);
+      }
+      50% {
+        box-shadow: 0 0 28px 4px rgba(239, 68, 68, 0.25), inset 0 0 36px rgba(239, 68, 68, 0.22);
+        border-color: rgba(248, 113, 113, 1);
+      }
+    }
+    .danger-pulse {
+      animation: dangerPulse 1.8s infinite ease-in-out;
+    }
+
+    /* Ice Shield Shimmer */
+    @keyframes icePulse {
+      0%, 100% {
+        box-shadow: 0 0 24px rgba(56, 189, 248, 0.35), inset 0 0 24px rgba(56, 189, 248, 0.18);
+        border-color: rgba(56, 189, 248, 0.85);
+      }
+      50% {
+        box-shadow: 0 0 40px rgba(125, 211, 252, 0.55), inset 0 0 35px rgba(56, 189, 248, 0.3);
+        border-color: #bae6fd;
+      }
+    }
+    .ice-shield-pulse {
+      animation: icePulse 2.4s infinite ease-in-out;
+    }
+
+    /* Screen Shake on Ignition or Shatter */
+    @keyframes screenShake {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      15% { transform: translate(-6px, 4px) rotate(-0.8deg); }
+      30% { transform: translate(6px, -3px) rotate(0.8deg); }
+      45% { transform: translate(-5px, -4px) rotate(-0.5deg); }
+      60% { transform: translate(5px, 3px) rotate(0.5deg); }
+      75% { transform: translate(-3px, 2px) rotate(-0.2deg); }
+    }
+    .shake-effect {
+      animation: screenShake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    /* Subtle anxious jitter when flame is starving */
+    @keyframes anxiousJitter {
+      0%, 92%, 100% { transform: translateX(0); }
+      94% { transform: translateX(-2px); }
+      96% { transform: translateX(2px); }
+      98% { transform: translateX(-1px); }
+    }
+    .anxious-jitter {
+      animation: anxiousJitter 3s infinite;
+    }
+
+    /* Number pop animation */
+    @keyframes numberPop {
+      0% { transform: scale(0.7); opacity: 0.4; }
+      60% { transform: scale(1.22); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .pop-in {
+      animation: numberPop 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f181c;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2b414c;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between antialiased selection:bg-orange-500 selection:text-white">
+
+  <!-- Ambient Dynamic Tier Glow Backdrop -->
+  <div id="ambient-backdrop" class="fixed inset-0 pointer-events-none transition-all duration-1000 opacity-70"
+       style="background: radial-gradient(circle at 50% 32%, rgba(255, 150, 0, 0.18), transparent 62%);">
+  </div>
+
+  <!-- Top Navigation Bar -->
+  <header class="relative z-20 w-full max-w-4xl mx-auto px-4 pt-4 pb-2 flex items-center justify-between gap-2">
+    <!-- Brand -->
+    <div class="flex items-center gap-2.5">
+      <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-600 flex items-center justify-center shadow-lg shadow-orange-500/20 border border-orange-400/30">
+        <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12.9 2.3c.4-.4 1.1-.1 1 .5-.4 2.4.6 4.4 2.2 5.9 2.2 2 3.4 4.5 3.4 7.3 0 4.4-3.6 8-8 8s-8-3.6-8-8c0-2.6 1.2-5 3.1-6.7.5-.4 1.2-.1 1.1.5-.2 1.2.2 2.4 1.1 3.1-.3-3.5 1.1-7.4 4.1-10.6z"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="font-black tracking-tight text-lg sm:text-xl text-white leading-none">CodeStreak</h1>
+        <span id="sim-date-badge" class="text-[11px] font-mono text-slate-400">TODAY: DEC 13, 2026</span>
+      </div>
+    </div>
+
+    <!-- HUD Pills: Streak Freezes + Best Streak + Audio Toggle -->
+    <div class="flex items-center gap-2 sm:gap-3">
+      <!-- Streak Freeze Shield Counter (Max 3) -->
+      <div id="freeze-hud" class="flex items-center gap-1.5 bg-[#1a2a32] border border-[#293e48] px-3 py-1.5 rounded-2xl shadow-sm" title="Streak Freezes protect your streak for up to 3 missed days">
+        <div id="freeze-icons" class="flex items-center gap-1">
+          <!-- Populated dynamically -->
+        </div>
+        <span id="freeze-count-label" class="font-extrabold text-xs sm:text-sm text-sky-400 ml-1">3/3</span>
+      </div>
+
+      <!-- Best Record Pill -->
+      <div class="hidden sm:flex items-center gap-1.5 bg-[#1a2a32] border border-[#293e48] px-3 py-1.5 rounded-2xl">
+        <span class="text-amber-400 text-sm">🏆</span>
+        <span class="text-xs font-bold text-slate-400 uppercase">Best</span>
+        <span id="best-streak-label" class="font-black text-sm text-white">0</span>
+      </div>
+
+      <!-- Sound Toggle -->
+      <button id="sound-toggle-btn" class="p-2.5 rounded-2xl bg-[#1a2a32] hover:bg-[#223640] border border-[#293e48] text-slate-300 transition cursor-pointer" aria-label="Toggle Sound">
+        <svg id="sound-on-icon" class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/>
+        </svg>
+        <svg id="sound-off-icon" class="w-5 h-5 text-slate-500 hidden" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Stage -->
+  <main id="main-container" class="relative z-10 w-full max-w-xl mx-auto px-4 py-2 flex-1 flex flex-col items-center justify-center gap-4">
+
+    <!-- Psychological Urgency / Status Banner -->
+    <div id="urgency-banner" class="w-full rounded-2xl border px-4 py-3 flex items-center justify-between gap-3 transition-all duration-300 bg-[#1a2a32] border-[#293e48]">
+      <div class="flex items-center gap-3 min-w-0">
+        <div id="urgency-icon" class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-lg bg-amber-500/20 text-amber-400">
+          ⏳
+        </div>
+        <div class="min-w-0">
+          <p id="urgency-title" class="font-extrabold text-sm sm:text-base text-white truncate">Your flame is hungry!</p>
+          <p id="urgency-subtitle" class="text-xs text-slate-300 truncate">Code today or lose a Streak Freeze at midnight.</p>
+        </div>
+      </div>
+      <!-- Live Midnight Countdown -->
+      <div class="shrink-0 text-right bg-black/30 px-3 py-1.5 rounded-xl border border-white/10">
+        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Midnight In</div>
+        <div id="countdown-timer" class="font-mono font-extrabold text-sm sm:text-base text-amber-400 tabular-nums">04:45:00</div>
+      </div>
+    </div>
+
+    <!-- Giant Evolving Streak Flame Arena -->
+    <section id="flame-arena" class="relative w-full rounded-3xl bg-[#18262d]/90 border border-[#293e48] p-5 sm:p-6 flex flex-col items-center justify-between overflow-hidden shadow-2xl transition-all duration-500">
+
+      <!-- Tier Badge & Evolution Progress -->
+      <div class="w-full flex items-center justify-between z-10">
+        <span id="tier-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-orange-500/20 text-orange-400 border border-orange-500/30">
+          <span id="tier-dot" class="w-2 h-2 rounded-full bg-orange-400 animate-ping"></span>
+          <span id="tier-name">SPARK TIER</span>
+        </span>
+
+        <div class="text-right">
+          <span id="next-tier-label" class="text-xs font-bold text-slate-400">Next evolution: 3 days</span>
+        </div>
+      </div>
+
+      <!-- Interactive Canvas Flame -->
+      <div class="relative w-full h-60 sm:h-72 flex items-center justify-center my-1">
+        <canvas id="flame-canvas" class="w-full h-full block"></canvas>
+
+        <!-- Frozen Overlay Shield Badge when streak is currently saved by ice -->
+        <div id="frozen-overlay-pill" class="hidden absolute bottom-2 px-3.5 py-1 rounded-full bg-sky-950/90 border border-sky-400/60 text-sky-300 text-xs font-extrabold tracking-wide shadow-lg backdrop-blur-sm flex items-center gap-1.5">
+          <span>❄️</span>
+          <span id="frozen-overlay-text">STREAK FROZEN — CODE NOW TO THAW!</span>
+        </div>
+      </div>
+
+      <!-- Massive Streak Counter -->
+      <div class="relative z-10 text-center -mt-2">
+        <div class="flex items-baseline justify-center gap-2">
+          <span id="streak-number" class="text-6xl sm:text-7xl font-black tracking-tighter text-white drop-shadow-md tabular-nums">0</span>
+          <span id="streak-unit" class="text-xl sm:text-2xl font-extrabold text-slate-300 uppercase tracking-tight">DAYS</span>
+        </div>
+        <p id="streak-flavor-text" class="text-xs sm:text-sm font-medium text-slate-400 mt-1 max-w-xs mx-auto">
+          Ignite your first day of code to spark the flame.
+        </p>
+
+        <!-- Evolution Progress Bar -->
+        <div class="w-56 sm:w-64 h-2 bg-black/40 rounded-full overflow-hidden mx-auto mt-3 border border-white/5">
+          <div id="tier-progress-bar" class="h-full rounded-full transition-all duration-700 bg-gradient-to-r from-amber-500 to-orange-500" style="width: 0%;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7-Day Weekly Streak Strip -->
+    <section class="w-full rounded-2xl bg-[#1a2a32] border border-[#293e48] px-4 py-3.5">
+      <div class="flex items-center justify-between mb-2.5">
+        <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">7-Day Activity Log</span>
+        <span id="freeze-status-note" class="text-xs font-bold text-sky-400">3 Freeze Days Available</span>
+      </div>
+      <div id="week-strip" class="grid grid-cols-7 gap-1.5 sm:gap-2">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- Daily Coding Action Card -->
+    <section class="w-full rounded-2xl bg-[#1a2a32] border border-[#293e48] p-4 flex flex-col gap-3">
+      <div class="flex flex-col sm:flex-row gap-2">
+        <select id="lang-select" class="bg-[#131f24] border border-[#2e4450] text-slate-200 text-xs sm:text-sm font-bold rounded-xl px-3 py-2.5 focus:outline-none focus:border-orange-400">
+          <option value="JavaScript">⚡ JavaScript</option>
+          <option value="Python">🐍 Python</option>
+          <option value="TypeScript">🔷 TypeScript</option>
+          <option value="Rust">🦀 Rust</option>
+          <option value="C++">⚙️ C++</option>
+          <option value="Go">🐹 Go</option>
+          <option value="Algorithms">🧠 Algorithms / DSA</option>
+        </select>
+        <input id="code-note-input" type="text" maxlength="60" placeholder="What did you build or solve today? (optional)"
+               class="flex-1 bg-[#131f24] border border-[#2e4450] text-white placeholder-slate-500 text-xs sm:text-sm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-orange-400" />
+      </div>
+
+      <button id="log-code-btn" class="duo-btn w-full py-4 px-6 rounded-2xl font-black text-base sm:text-lg uppercase tracking-wider text-white bg-gradient-to-b from-[#ff9600] to-[#ff7b00] shadow-[0_5px_0_#cc6200] hover:brightness-105 cursor-pointer flex items-center justify-center gap-2.5">
+        <span class="text-xl">🔥</span>
+        <span id="log-btn-text">LOG TODAY'S CODE</span>
+      </button>
+
+      <!-- Recent Logs Mini Feed -->
+      <div id="recent-logs-container" class="hidden pt-1 border-t border-white/5">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Recent Coding Sessions</div>
+        <div id="recent-logs-list" class="space-y-1 max-h-24 overflow-y-auto pr-1"></div>
+      </div>
+    </section>
+
+    <!-- Toast Notification Banner (No alert() used!) -->
+    <div id="toast-message" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-3">
+      <div id="toast-inner" class="px-5 py-3 rounded-2xl font-extrabold text-sm shadow-2xl border flex items-center gap-2.5 backdrop-blur-md bg-[#1a2a32]/95 text-white border-orange-400/50">
+        <span id="toast-icon">🔥</span>
+        <span id="toast-text">Streak Ignited!</span>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Collapsible Time Simulator / Dev Controls Drawer -->
+  <footer class="relative z-20 w-full max-w-xl mx-auto px-4 pb-5 pt-2">
+    <div class="rounded-2xl bg-[#111b20] border border-[#253740] overflow-hidden">
+      <button id="toggle-sim-btn" class="w-full px-4 py-2.5 flex items-center justify-between text-xs font-extrabold uppercase tracking-wider text-slate-400 hover:text-slate-200 transition cursor-pointer">
+        <span class="flex items-center gap-2">
+          <span>⏱️</span>
+          <span>Time-Travel & Streak Freeze Simulator</span>
+        </span>
+        <span id="sim-chevron" class="transition-transform duration-200">▼</span>
+      </button>
+
+      <div id="sim-drawer-body" class="hidden px-4 pb-4 pt-1 border-t border-[#1e2e36] space-y-3">
+        <p class="text-xs text-slate-400 leading-relaxed">
+          Test how your flame evolves or how the <strong class="text-sky-400">3-Day Streak Freeze limit</strong> reacts when you miss days without waiting in real time:
+        </p>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <button onclick="simulateAdvanceAndCode()" class="px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-extrabold transition cursor-pointer">
+            ⏩ +1 Day & Code
+          </button>
+          <button onclick="simulateMissDays(1)" class="px-3 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 text-xs font-extrabold transition cursor-pointer">
+            ❄️ Miss 1 Day (Freeze)
+          </button>
+          <button onclick="simulateMissDays(3)" class="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 text-xs font-extrabold transition cursor-pointer">
+            🧊 Miss 3 Days (Max Limit)
+          </button>
+          <button onclick="simulateMissDays(4)" class="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-extrabold transition cursor-pointer">
+            💀 Miss 4 Days (Shatter!)
+          </button>
+          <button onclick="simulateSetStreak(14)" class="px-3 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 text-xs font-extrabold transition cursor-pointer">
+            🔵 Jump to 14d (Inferno)
+          </button>
+          <button onclick="simulateSetStreak(30)" class="px-3 py-2 rounded-xl bg-fuchsia-500/15 hover:bg-fuchsia-500/25 border border-fuchsia-500/30 text-fuchsia-300 text-xs font-extrabold transition cursor-pointer">
+            🟣 Jump to 30d (Supernova)
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between pt-1">
+          <span class="text-[11px] font-mono text-slate-500" id="debug-state-line">Freezes: 3/3 | Offset: +0d</span>
+          <button onclick="resetAllData()" class="text-xs font-bold text-rose-400 hover:text-rose-300 underline cursor-pointer">
+            Hard Reset All Data
+          </button>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. STATE & CONSTANTS
+    // =========================================================================
+    const STORAGE_KEY = 'codestreak_v1_state';
+    const MAX_FREEZES = 3;
+
+    // Color & Evolution Tiers based on streak days
+    const FLAME_TIERS = [
+      {
+        minDays: 0,
+        maxDays: 0,
+        name: 'EXTINGUISHED',
+        badgeBg: 'bg-slate-700/40 text-slate-400 border-slate-600/40',
+        dotColor: 'bg-slate-500',
+        barGradient: 'from-slate-600 to-slate-500',
+        backdrop: 'radial-gradient(circle at 50% 32%, rgba(100, 116, 139, 0.14), transparent 62%)',
+        coreColor: '#94a3b8',
+        midColor: '#64748b',
+        outerColor: '#334155',
+        sparkColor: '#cbd5e1',
+        scale: 0.42,
+        intensity: 0.15,
+        flavor: 'Cold ashes. Write a line of code to ignite your streak!'
+      },
+      {
+        minDays: 1,
+        maxDays: 2,
+        name: 'WEAK SPARK',
+        badgeBg: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
+        dotColor: 'bg-amber-400',
+        barGradient: 'from-amber-400 to-orange-400',
+        backdrop: 'radial-gradient(circle at 50% 32%, rgba(251, 191, 36, 0.18), transparent 62%)',
+        coreColor: '#fef3c7',
+        midColor: '#fbbf24',
+        outerColor: '#ea580c',
+        sparkColor: '#fde68a',
+        scale: 0.62,
+        intensity: 0.4,
+        flavor: 'A fragile spark! One missed day without a freeze will snuff it out.'
+      },
+      {
+        minDays: 3,
+        maxDays: 6,
+        name: 'KINDLING FLAME',
+        badgeBg: 'bg-orange-500/20 text-orange-400 border-orange-500/40',
+        dotColor: 'bg-orange-400',
+        barGradient: 'from-orange-500 to-amber-500',
+        backdrop: 'radial-gradient(circle at 50% 32%, rgba(249, 115, 22, 0.24), transparent 62%)',
+        coreColor: '#fffbeb',
+        midColor: '#ff9600',
+        outerColor: '#dc2626',
+        sparkColor: '#fdba74',
+        scale: 0.78,
+        intensity: 0.65,
+        flavor: 'Growing warmer! Keep feeding the fire every single day.'
+      },
+      {
+        minDays: 7,
+        maxDays: 13,
+        name: 'CRIMSON BLAZE',
+        badgeBg: 'bg-red-500/20 text-red-400 border-red-500/40',
+        dotColor: 'bg-red-500',
+        barGradient: 'from-orange-500 via-red-500 to-rose-600',
+        backdrop: 'radial-gradient(circle at 50% 32%, rgba(239, 68, 68, 0.28), transparent 65%)',
+        coreColor: '#fef08a',
+        midColor: '#f97316',
+        outerColor: '#b91c1c',
+        sparkColor: '#fca5a5',
+        scale: 0.94,
+        intensity: 0.85,
+        flavor: 'A roaring blaze! Your discipline is forging real momentum.'
+      },
+      {
+        minDays: 14,
+        maxDays: 29,
+        name: 'PLASMA INFERNO',
+        badgeBg: 'bg-cyan-500/20 text-cyan-300 border-cyan-400/40',
+        dotColor: 'bg-cyan-400',
+        barGradient: 'from-sky-400 via-cyan-400 to-blue-600',
+        backdrop: 'radial-gradient(circle at 50% 32%, rgba(6, 182, 212, 0.30), transparent 65%)',
+        coreColor: '#ffffff',
+        midColor: '#22d3ee',
+        outerColor: '#0284c7',
+        sparkColor: '#a5f3fc',
+        scale: 1.08,
+        intensity: 1.05,
+        flavor: 'Blue-hot plasma! Only elite coders reach this temperature.'
+      },
+      {
+        minDays: 30,
+        maxDays: Infinity,
+        name: 'COSMIC SUPERNOVA',
+        badgeBg: 'bg-fuchsia-500/20 text-fuchsia-300 border-fuchsia-400/40',
+        dotColor: 'bg-fuchsia-400',
+        barGradient: 'from-fuchsia-500 via-purple-500 to-amber-400',
+        backdrop: 'radial-gradient(circle at 50% 32%, rgba(192, 38, 211, 0.34), transparent 68%)',
+        coreColor: '#ffffff',
+        midColor: '#e879f9',
+        outerColor: '#7e22ce',
+        sparkColor: '#fde047',
+        scale: 1.22,
+        intensity: 1.3,
+        flavor: 'UNSTOPPABLE SUPERNOVA! Guard this legendary streak with your life.'
+      }
+    ];
+
+    let appState = {
+      currentStreak: 0,
+      bestStreak: 0,
+      freezesRemaining: MAX_FREEZES, // Starts with 3 freeze days max
+      lastCompletedDate: null,       // 'YYYY-MM-DD'
+      lastEvaluatedDate: null,       // 'YYYY-MM-DD'
+      history: {},                   // { 'YYYY-MM-DD': { status: 'completed'|'frozen'|'shattered', lang, note } }
+      logs: [],                      // Recent session notes
+      isFrozenState: false,          // True if currently preserved by freeze and awaiting today's code
+      justShattered: false,          // True if streak died due to >3 missed days
+      simulatedDayOffset: 0,         // Used by Time-Travel Simulator
+      soundEnabled: true
+    };
+
+    // =========================================================================
+    // 2. SOUND SYNTHESIZER (Web Audio API - Zero External URLs)
+    // =========================================================================
+    let audioCtx = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playSound(type) {
+      if (!appState.soundEnabled) return;
+      try {
+        initAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+
+        if (type === 'ignite') {
+          // Rising Duolingo-style celebratory chord + flame whoosh
+          const freqs = [523.25, 659.25, 783.99, 1046.5];
+          freqs.forEach((f, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(f, now + idx * 0.06);
+            osc.frequency.exponentialRampToValueAtTime(f * 1.03, now + idx * 0.06 + 0.28);
+            gain.gain.setValueAtTime(0.001, now + idx * 0.06);
+            gain.gain.linearRampToValueAtTime(0.14, now + idx * 0.06 + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.06 + 0.35);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + idx * 0.06);
+            osc.stop(now + idx * 0.06 + 0.36);
+          });
+        } else if (type === 'freeze') {
+          // Crystalline icy shimmer
+          [1318.5, 1567.98, 2093.0].forEach((f, i) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(f, now + i * 0.05);
+            gain.gain.setValueAtTime(0.09, now + i * 0.05);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.05 + 0.4);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + i * 0.05);
+            osc.stop(now + i * 0.05 + 0.42);
+          });
+        } else if (type === 'shatter') {
+          // Dramatic low extinguishing thud
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(160, now);
+          osc.frequency.exponentialRampToValueAtTime(38, now + 0.55);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.58);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.6);
+        }
+      } catch (e) {
+        // Ignore audio errors if blocked by browser policy
+      }
+    }
+
+    // =========================================================================
+    // 3. DATE & STREAK GAP CALCULATION ENGINE
+    // =========================================================================
+    function getVirtualNow() {
+      const now = new Date();
+      now.setDate(now.getDate() + (appState.simulatedDayOffset || 0));
+      return now;
+    }
+
+    function formatDateKey(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseDateKey(key) {
+      const [y, m, d] = key.split('-').map(Number);
+      return new Date(y, m - 1, d, 0, 0, 0, 0);
+    }
+
+    function diffCalendarDays(earlierKey, laterKey) {
+      const d1 = parseDateKey(earlierKey);
+      const d2 = parseDateKey(laterKey);
+      const msPerDay = 24 * 60 * 60 * 1000;
+      return Math.round((d2 - d1) / msPerDay);
+    }
+
+    function addDaysToKey(key, deltaDays) {
+      const d = parseDateKey(key);
+      d.setDate(d.getDate() + deltaDays);
+      return formatDateKey(d);
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.error('Failed to save streak state', e);
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          appState = { ...appState, ...parsed };
+        }
+      } catch (e) {
+        console.error('Failed to load streak state', e);
+      }
+    }
+
+    /**
+     * Core Duolingo-Style Streak Gap Evaluator:
+     * - Gap == 0: Already coded today!
+     * - Gap == 1: Coded yesterday; today is still open (no freeze consumed yet, urgency active).
+     * - Gap >= 2: Missed (Gap - 1) full days.
+     *   - Each missed day consumes 1 Streak Freeze (up to MAX_FREEZES = 3).
+     *   - If missedDays <= available freezes (and <= 3), streak stays alive in FROZEN state!
+     *   - If missedDays > available freezes (or > 3 days missed), streak SHATTERS to 0!
+     */
+    function evaluateStreakStatus(silent = false) {
+      const todayKey = formatDateKey(getVirtualNow());
+
+      if (!appState.lastCompletedDate || appState.currentStreak <= 0) {
+        appState.currentStreak = 0;
+        appState.isFrozenState = false;
+        appState.lastEvaluatedDate = todayKey;
+        saveState();
+        return;
+      }
+
+      const gap = diffCalendarDays(appState.lastCompletedDate, todayKey);
+
+      if (gap <= 0) {
+        // Coded today!
+        appState.isFrozenState = false;
+        appState.justShattered = false;
+      } else if (gap === 1) {
+        // Coded yesterday. Today is still pending; haven't missed a full day yet.
+        appState.isFrozenState = false;
+        appState.justShattered = false;
+      } else {
+        // Missed (gap - 1) full calendar days between lastCompletedDate and today
+        const missedDays = gap - 1;
+
+        // Calculate how many freezes are needed from a baseline of freezes before this gap
+        // We track which missed days have already been frozen in appState.history
+        let newlyFrozen = 0;
+        let shattered = false;
+
+        for (let i = 1; i <= missedDays; i++) {
+          const missedDateKey = addDaysToKey(appState.lastCompletedDate, i);
+          const existingRecord = appState.history[missedDateKey];
+
+          if (existingRecord && existingRecord.status === 'frozen') {
+            // Already consumed a freeze for this date earlier
+            continue;
+          }
+
+          if (appState.freezesRemaining > 0 && i <= MAX_FREEZES) {
+            appState.freezesRemaining -= 1;
+            appState.history[missedDateKey] = { status: 'frozen' };
+            newlyFrozen += 1;
+          } else {
+            shattered = true;
+            appState.history[missedDateKey] = { status: 'shattered' };
+            break;
+          }
+        }
+
+        if (shattered) {
+          const lostCount = appState.currentStreak;
+          appState.currentStreak = 0;
+          appState.isFrozenState = false;
+          appState.justShattered = true;
+          appState.freezesRemaining = MAX_FREEZES; // Reset freeze tank for your next attempt
+          if (!silent) {
+            playSound('shatter');
+            triggerScreenShake();
+            showToast(`💀 STREAK SHATTERED! Missed >3 days. ${lostCount}-day flame extinguished.`, 'danger');
+          }
+        } else {
+          appState.isFrozenState = true;
+          appState.justShattered = false;
+          if (newlyFrozen > 0 && !silent) {
+            playSound('freeze');
+            showToast(`❄️ STREAK FREEZE USED! ${appState.freezesRemaining}/${MAX_FREEZES} freezes left.`, 'freeze');
+          }
+        }
+      }
+
+      appState.lastEvaluatedDate = todayKey;
+      saveState();
+    }
+
+    // =========================================================================
+    // 4. USER ACTIONS & SIMULATION CONTROLS
+    // =========================================================================
+    function logTodaysCode() {
+      initAudio();
+      const todayKey = formatDateKey(getVirtualNow());
+      const lang = document.getElementById('lang-select').value;
+      const noteInput = document.getElementById('code-note-input');
+      const note = noteInput.value.trim();
+
+      const alreadyCompletedToday = appState.lastCompletedDate === todayKey;
+
+      if (!alreadyCompletedToday) {
+        // Increment streak!
+        appState.currentStreak += 1;
+        if (appState.currentStreak > appState.bestStreak) {
+          appState.bestStreak = appState.currentStreak;
+        }
+        appState.lastCompletedDate = todayKey;
+        appState.isFrozenState = false;
+        appState.justShattered = false;
+
+        // Earn back 1 freeze every 7-day milestone (capped at MAX_FREEZES = 3)
+        let earnedFreezeMsg = '';
+        if (appState.currentStreak % 7 === 0 && appState.freezesRemaining < MAX_FREEZES) {
+          appState.freezesRemaining = Math.min(MAX_FREEZES, appState.freezesRemaining + 1);
+          earnedFreezeMsg = ' +1 Streak Freeze Recharged! ❄️';
+        }
+
+        appState.history[todayKey] = { status: 'completed', lang, note };
+        playSound('ignite');
+        triggerScreenShake();
+        spawnCelebrationBurst();
+        showToast(`🔥 DAY ${appState.currentStreak} IGNITED!${earnedFreezeMsg}`, 'ignite');
+      } else {
+        // Extra session today
+        appState.history[todayKey] = { status: 'completed', lang, note: note || appState.history[todayKey]?.note };
+        playSound('ignite');
+        spawnCelebrationBurst();
+        showToast(`⚡ Bonus ${lang} session logged! Flame intensity boosted.`, 'ignite');
+      }
+
+      if (note || !alreadyCompletedToday) {
+        appState.logs.unshift({
+          date: todayKey,
+          lang,
+          note: note || `Maintained ${appState.currentStreak}-day coding streak`
+        });
+        if (appState.logs.length > 8) appState.logs.pop();
+      }
+
+      noteInput.value = '';
+      saveState();
+      renderAll(true);
+    }
+
+    // Simulator: Advance +1 day and immediately log code
+    function simulateAdvanceAndCode() {
+      appState.simulatedDayOffset += 1;
+      evaluateStreakStatus(true);
+      logTodaysCode();
+    }
+
+    // Simulator: Advance N+1 days without coding so N full days are missed
+    function simulateMissDays(missedDaysCount) {
+      if (appState.currentStreak === 0) {
+        showToast('Start a streak first before simulating missed days!', 'warning');
+        return;
+      }
+      // If we coded today, advancing (missedDaysCount + 1) days leaves `missedDaysCount` full days in between
+      const todayKey = formatDateKey(getVirtualNow());
+      const baseGap = appState.lastCompletedDate === todayKey ? 1 : 0;
+      appState.simulatedDayOffset += (missedDaysCount + baseGap);
+      evaluateStreakStatus(false);
+      renderAll(true);
+    }
+
+    // Simulator: Jump directly to an intense flame tier to preview visuals
+    function simulateSetStreak(targetDays) {
+      const todayKey = formatDateKey(getVirtualNow());
+      appState.currentStreak = targetDays;
+      if (targetDays > appState.bestStreak) appState.bestStreak = targetDays;
+      appState.lastCompletedDate = todayKey;
+      appState.isFrozenState = false;
+      appState.justShattered = false;
+      appState.freezesRemaining = MAX_FREEZES;
+
+      // Backfill last 7 days in history for visual satisfaction
+      for (let i = 0; i < Math.min(targetDays, 7); i++) {
+        const k = addDaysToKey(todayKey, -i);
+        appState.history[k] = { status: 'completed', lang: 'Rust' };
+      }
+
+      playSound('ignite');
+      spawnCelebrationBurst();
+      saveState();
+      renderAll(true);
+      showToast(`🚀 Jumped to ${targetDays}-Day ${getCurrentTier().name}!`, 'ignite');
+    }
+
+    function resetAllData() {
+      localStorage.removeItem(STORAGE_KEY);
+      appState = {
+        currentStreak: 0,
+        bestStreak: 0,
+        freezesRemaining: MAX_FREEZES,
+        lastCompletedDate: null,
+        lastEvaluatedDate: null,
+        history: {},
+        logs: [],
+        isFrozenState: false,
+        justShattered: false,
+        simulatedDayOffset: 0,
+        soundEnabled: appState.soundEnabled
+      };
+      saveState();
+      renderAll(true);
+      showToast('🔄 All streak data reset to Day 0.', 'warning');
+    }
+
+    // =========================================================================
+    // 5. UI RENDERING & PSYCHOLOGICAL URGENCY HOOKS
+    // =========================================================================
+    function getCurrentTier() {
+      const s = appState.currentStreak;
+      return FLAME_TIERS.find(t => s >= t.minDays && s <= t.maxDays) || FLAME_TIERS[0];
+    }
+
+    function getNextTier() {
+      const s = appState.currentStreak;
+      return FLAME_TIERS.find(t => t.minDays > s) || null;
+    }
+
+    function renderAll(animateNumber = false) {
+      const todayKey = formatDateKey(getVirtualNow());
+      const isCompletedToday = appState.lastCompletedDate === todayKey && appState.currentStreak > 0;
+      const tier = getCurrentTier();
+      const nextTier = getNextTier();
+
+      // Update Date Badge
+      const vNow = getVirtualNow();
+      document.getElementById('sim-date-badge').textContent =
+        `DATE: ${vNow.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase()}` +
+        (appState.simulatedDayOffset > 0 ? ` (+${appState.simulatedDayOffset}D SIM)` : '');
+
+      // Update Streak Freeze HUD (3 crystal slots)
+      const freezeIconsEl = document.getElementById('freeze-icons');
+      freezeIconsEl.innerHTML = '';
+      for (let i = 0; i < MAX_FREEZES; i++) {
+        const active = i < appState.freezesRemaining;
+        const span = document.createElement('span');
+        span.className = `text-base transition-all duration-300 ${active ? 'opacity-100 scale-100 drop-shadow-[0_0_6px_rgba(56,189,248,0.8)]' : 'opacity-25 grayscale scale-90'}`;
+        span.textContent = '❄️';
+        freezeIconsEl.appendChild(span);
+      }
+      document.getElementById('freeze-count-label').textContent = `${appState.freezesRemaining}/${MAX_FREEZES}`;
+      document.getElementById('freeze-status-note').textContent =
+        appState.freezesRemaining > 0
+          ? `${appState.freezesRemaining} of ${MAX_FREEZES} Freeze Days Left`
+          : `0 Freezes Left — Missing 1 Day = DEATH!`;
+      document.getElementById('freeze-status-note').className =
+        appState.freezesRemaining > 0 ? 'text-xs font-bold text-sky-400' : 'text-xs font-black text-rose-400 animate-pulse';
+
+      // Best Streak
+      document.getElementById('best-streak-label').textContent = appState.bestStreak;
+
+      // Ambient Backdrop
+      document.getElementById('ambient-backdrop').style.background = appState.isFrozenState
+        ? 'radial-gradient(circle at 50% 32%, rgba(56, 189, 248, 0.26), transparent 65%)'
+        : tier.backdrop;
+
+      // Flame Arena Styling
+      const arena = document.getElementById('flame-arena');
+      const frozenPill = document.getElementById('frozen-overlay-pill');
+      arena.classList.remove('ice-shield-pulse', 'danger-pulse');
+
+      if (appState.isFrozenState) {
+        arena.classList.add('ice-shield-pulse');
+        frozenPill.classList.remove('hidden');
+        document.getElementById('frozen-overlay-text').textContent =
+          `ICE SHIELD ACTIVE (${appState.freezesRemaining} FREEZES LEFT) — CODE TO THAW!`;
+      } else {
+        frozenPill.classList.add('hidden');
+        if (!isCompletedToday && appState.currentStreak > 0) {
+          arena.classList.add('danger-pulse');
+        }
+      }
+
+      // Tier Badge & Progress Bar
+      const tierBadge = document.getElementById('tier-badge');
+      tierBadge.className = `inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider border ${tier.badgeBg}`;
+      document.getElementById('tier-dot').className = `w-2 h-2 rounded-full ${tier.dotColor} animate-ping`;
+      document.getElementById('tier-name').textContent = tier.name;
+
+      const progressBar = document.getElementById('tier-progress-bar');
+      progressBar.className = `h-full rounded-full transition-all duration-700 bg-gradient-to-r ${tier.barGradient}`;
+
+      if (nextTier) {
+        const spanDays = nextTier.minDays - tier.minDays;
+        const progressInTier = Math.max(0, appState.currentStreak - tier.minDays);
+        const pct = Math.min(100, Math.round((progressInTier / spanDays) * 100));
+        progressBar.style.width = `${appState.currentStreak === 0 ? 5 : Math.max(12, pct)}%`;
+        const daysLeft = nextTier.minDays - appState.currentStreak;
+        document.getElementById('next-tier-label').textContent = `${daysLeft}d to ${nextTier.name}`;
+      } else {
+        progressBar.style.width = '100%';
+        document.getElementById('next-tier-label').textContent = 'MAX EVOLUTION REACHED';
+      }
+
+      // Streak Counter
+      const streakNumEl = document.getElementById('streak-number');
+      streakNumEl.textContent = appState.currentStreak;
+      document.getElementById('streak-unit').textContent = appState.currentStreak === 1 ? 'DAY' : 'DAYS';
+      if (animateNumber) {
+        streakNumEl.classList.remove('pop-in');
+        void streakNumEl.offsetWidth;
+        streakNumEl.classList.add('pop-in');
+      }
+      document.getElementById('streak-flavor-text').textContent = tier.flavor;
+
+      // Urgency Banner & Psychological Fear Hooks
+      updateUrgencyBanner(isCompletedToday);
+
+      // Action Button State
+      const logBtn = document.getElementById('log-code-btn');
+      const logBtnText = document.getElementById('log-btn-text');
+      if (isCompletedToday) {
+        logBtn.className = 'duo-btn w-full py-4 px-6 rounded-2xl font-black text-base sm:text-lg uppercase tracking-wider text-white bg-gradient-to-b from-emerald-500 to-emerald-600 shadow-[0_5px_0_#047857] hover:brightness-105 cursor-pointer flex items-center justify-center gap-2.5';
+        logBtnText.textContent = 'STREAK SAFE! LOG EXTRA CODE';
+      } else if (appState.isFrozenState) {
+        logBtn.className = 'duo-btn w-full py-4 px-6 rounded-2xl font-black text-base sm:text-lg uppercase tracking-wider text-slate-950 bg-gradient-to-b from-sky-300 to-cyan-400 shadow-[0_5px_0_#0284c7] hover:brightness-105 cursor-pointer flex items-center justify-center gap-2.5';
+        logBtnText.textContent = 'THAW ICE & SAVE STREAK NOW!';
+      } else {
+        logBtn.className = 'duo-btn w-full py-4 px-6 rounded-2xl font-black text-base sm:text-lg uppercase tracking-wider text-white bg-gradient-to-b from-[#ff9600] to-[#ff7b00] shadow-[0_5px_0_#cc6200] hover:brightness-105 cursor-pointer flex items-center justify-center gap-2.5';
+        logBtnText.textContent = appState.currentStreak > 0 ? 'FEED THE FLAME NOW!' : 'IGNITE DAY 1 STREAK';
+      }
+
+      // Render 7-Day Activity Strip & Recent Logs
+      renderWeekStrip(todayKey);
+      renderRecentLogs();
+
+      // Debug footer line
+      document.getElementById('debug-state-line').textContent =
+        `Freezes: ${appState.freezesRemaining}/${MAX_FREEZES} | Offset: +${appState.simulatedDayOffset}d`;
+    }
+
+    function updateUrgencyBanner(isCompletedToday) {
+      const banner = document.getElementById('urgency-banner');
+      const icon = document.getElementById('urgency-icon');
+      const title = document.getElementById('urgency-title');
+      const sub = document.getElementById('urgency-subtitle');
+      const timerEl = document.getElementById('countdown-timer');
+
+      banner.classList.remove('danger-pulse', 'ice-shield-pulse', 'anxious-jitter');
+
+      if (isCompletedToday) {
+        banner.className = 'w-full rounded-2xl border px-4 py-3 flex items-center justify-between gap-3 transition-all duration-300 bg-emerald-950/40 border-emerald-500/40';
+        icon.className = 'w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-lg bg-emerald-500/20 text-emerald-400';
+        icon.textContent = '🛡️';
+        title.textContent = `Day ${appState.currentStreak} Locked In!`;
+        sub.textContent = 'Your flame is roaring safely until tomorrow.';
+        timerEl.className = 'font-mono font-extrabold text-sm sm:text-base text-emerald-400 tabular-nums';
+      } else if (appState.justShattered) {
+        banner.className = 'w-full rounded-2xl border px-4 py-3 flex items-center justify-between gap-3 transition-all duration-300 bg-rose-950/60 border-rose-500 danger-pulse';
+        icon.className = 'w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-lg bg-rose-500/30 text-rose-300';
+        icon.textContent = '💀';
+        title.textContent = 'YOU EXCEEDED THE 3-DAY FREEZE LIMIT!';
+        sub.textContent = 'Your streak shattered back to 0. Rebuild from the ashes!';
+        timerEl.className = 'font-mono font-extrabold text-sm sm:text-base text-rose-400 tabular-nums';
+      } else if (appState.isFrozenState) {
+        banner.className = 'w-full rounded-2xl border px-4 py-3 flex items-center justify-between gap-3 transition-all duration-300 bg-sky-950/60 border-sky-400 ice-shield-pulse';
+        icon.className = 'w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-lg bg-sky-400/20 text-sky-300';
+        icon.textContent = '❄️';
+        title.textContent = `CRITICAL: ${appState.currentStreak}-Day Streak Frozen!`;
+        sub.textContent = appState.freezesRemaining > 0
+          ? `Only ${appState.freezesRemaining} freeze day(s) left before permanent reset!`
+          : '0 FREEZES LEFT! If you miss today, your streak DIES at midnight!';
+        timerEl.className = 'font-mono font-extrabold text-sm sm:text-base text-sky-300 tabular-nums';
+      } else if (appState.currentStreak > 0) {
+        banner.className = 'w-full rounded-2xl border px-4 py-3 flex items-center justify-between gap-3 transition-all duration-300 bg-rose-950/45 border-rose-500/70 danger-pulse anxious-jitter';
+        icon.className = 'w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-lg bg-rose-500/25 text-rose-400';
+        icon.textContent = '⚠️';
+        title.textContent = `DANGER! Your ${appState.currentStreak}-day flame is dying!`;
+        sub.textContent = appState.freezesRemaining > 0
+          ? `Code before midnight or burn 1 of your ${appState.freezesRemaining} Streak Freezes!`
+          : 'NO FREEZES LEFT! Code before midnight or reset to ZERO!';
+        timerEl.className = 'font-mono font-extrabold text-sm sm:text-base text-rose-400 tabular-nums';
+      } else {
+        banner.className = 'w-full rounded-2xl border px-4 py-3 flex items-center justify-between gap-3 transition-all duration-300 bg-[#1a2a32] border-[#293e48]';
+        icon.className = 'w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-lg bg-amber-500/20 text-amber-400';
+        icon.textContent = '🔥';
+        title.textContent = 'Ready to start your coding streak?';
+        sub.textContent = 'You have 3 Streak Freezes in reserve for emergencies.';
+        timerEl.className = 'font-mono font-extrabold text-sm sm:text-base text-amber-400 tabular-nums';
+      }
+    }
+
+    function renderWeekStrip(todayKey) {
+      const strip = document.getElementById('week-strip');
+      strip.innerHTML = '';
+      const dayNames = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+
+      // Show rolling 7 days ending today
+      for (let offset = -6; offset <= 0; offset++) {
+        const key = addDaysToKey(todayKey, offset);
+        const dateObj = parseDateKey(key);
+        const dayLabel = offset === 0 ? 'TODAY' : dayNames[dateObj.getDay()];
+        const rec = appState.history[key];
+
+        let cellClasses = 'bg-[#131f24] border-[#263842] text-slate-500';
+        let iconHtml = `<span class="text-xs font-bold">${dateObj.getDate()}</span>`;
+
+        if (rec?.status === 'completed') {
+          cellClasses = 'bg-gradient-to-b from-orange-500/25 to-amber-600/20 border-orange-500/60 text-orange-400 shadow-sm';
+          iconHtml = `<span class="text-base">🔥</span>`;
+        } else if (rec?.status === 'frozen') {
+          cellClasses = 'bg-sky-500/20 border-sky-400/60 text-sky-300';
+          iconHtml = `<span class="text-base">❄️</span>`;
+        } else if (rec?.status === 'shattered') {
+          cellClasses = 'bg-rose-500/20 border-rose-500/60 text-rose-400';
+          iconHtml = `<span class="text-base">💀</span>`;
+        } else if (offset === 0) {
+          cellClasses = 'bg-[#1f313b] border-amber-400/60 text-amber-300 ring-1 ring-amber-400/30';
+          iconHtml = `<span class="text-xs font-black">?</span>`;
+        }
+
+        const div = document.createElement('div');
+        div.className = `rounded-xl border py-2 px-1 flex flex-col items-center justify-center gap-1 transition-all ${cellClasses}`;
+        div.innerHTML = `
+          <span class="text-[10px] font-extrabold tracking-tight">${dayLabel}</span>
+          <div class="h-6 flex items-center justify-center">${iconHtml}</div>
+        `;
+        strip.appendChild(div);
+      }
+    }
+
+    function renderRecentLogs() {
+      const container = document.getElementById('recent-logs-container');
+      const list = document.getElementById('recent-logs-list');
+      if (!appState.logs || appState.logs.length === 0) {
+        container.classList.add('hidden');
+        return;
+      }
+      container.classList.remove('hidden');
+      list.innerHTML = appState.logs.slice(0, 4).map(item => `
+        <div class="flex items-center justify-between text-xs bg-[#131f24]/80 px-3 py-1.5 rounded-lg border border-white/5">
+          <div class="flex items-center gap-2 truncate">
+            <span class="font-mono font-bold text-orange-400 shrink-0">[${item.lang}]</span>
+            <span class="text-slate-300 truncate">${escapeHtml(item.note)}</span>
+          </div>
+          <span class="font-mono text-[10px] text-slate-500 shrink-0 ml-2">${item.date.slice(5)}</span>
+        </div>
+      `).join('');
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    // Live Midnight Countdown Tick
+    function updateCountdownClock() {
+      const now = new Date();
+      const midnight = new Date(now);
+      midnight.setHours(24, 0, 0, 0);
+      const diffMs = Math.max(0, midnight - now);
+
+      const hrs = String(Math.floor(diffMs / 3600000)).padStart(2, '0');
+      const mins = String(Math.floor((diffMs % 3600000) / 60000)).padStart(2, '0');
+      const secs = String(Math.floor((diffMs % 60000) / 1000)).padStart(2, '0');
+
+      document.getElementById('countdown-timer').textContent = `${hrs}:${mins}:${secs}`;
+    }
+
+    // Toast & Screen Shake Helpers
+    let toastTimeout = null;
+    function showToast(msg, variant = 'ignite') {
+      const toast = document.getElementById('toast-message');
+      const inner = document.getElementById('toast-inner');
+      const text = document.getElementById('toast-text');
+      const icon = document.getElementById('toast-icon');
+
+      text.textContent = msg;
+      if (variant === 'danger') {
+        inner.className = 'px-5 py-3 rounded-2xl font-extrabold text-sm shadow-2xl border flex items-center gap-2.5 backdrop-blur-md bg-rose-950/95 text-rose-100 border-rose-500';
+        icon.textContent = '💀';
+      } else if (variant === 'freeze') {
+        inner.className = 'px-5 py-3 rounded-2xl font-extrabold text-sm shadow-2xl border flex items-center gap-2.5 backdrop-blur-md bg-sky-950/95 text-sky-100 border-sky-400';
+        icon.textContent = '❄️';
+      } else if (variant === 'warning') {
+        inner.className = 'px-5 py-3 rounded-2xl font-extrabold text-sm shadow-2xl border flex items-center gap-2.5 backdrop-blur-md bg-amber-950/95 text-amber-100 border-amber-400';
+        icon.textContent = '⚠️';
+      } else {
+        inner.className = 'px-5 py-3 rounded-2xl font-extrabold text-sm shadow-2xl border flex items-center gap-2.5 backdrop-blur-md bg-[#1a2a32]/95 text-white border-orange-400';
+        icon.textContent = '🔥';
+      }
+
+      toast.classList.remove('opacity-0', '-translate-y-3');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', '-translate-y-3');
+      }, 3400);
+    }
+
+    function triggerScreenShake() {
+      const main = document.getElementById('main-container');
+      main.classList.remove('shake-effect');
+      void main.offsetWidth;
+      main.classList.add('shake-effect');
+    }
+
+    // =========================================================================
+    // 6. HIGH-FPS ORGANIC PARTICLE & TEARDROP FLAME CANVAS ENGINE
+    // =========================================================================
+    const canvas = document.getElementById('flame-canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+    let burstParticles = [];
+    let animTime = 0;
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function spawnCelebrationBurst() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const cx = rect.width / 2;
+      const cy = rect.height * 0.58;
+      const tier = getCurrentTier();
+
+      for (let i = 0; i < 48; i++) {
+        const angle = (Math.PI * 2 * i) / 48 + (Math.random() - 0.5) * 0.2;
+        const speed = 2.5 + Math.random() * 6.5;
+        burstParticles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 1.5,
+          size: 3 + Math.random() * 5,
+          life: 1.0,
+          decay: 0.018 + Math.random() * 0.015,
+          color: i % 2 === 0 ? tier.sparkColor : tier.midColor
+        });
+      }
+    }
+
+    function drawOrganicFlame(cx, baseY, scale, time, tier, isFrozen) {
+      const s = scale;
+      const flicker1 = Math.sin(time * 7.5) * 5 * s;
+      const flicker2 = Math.cos(time * 11.2) * 3.5 * s;
+      const height = 168 * s + Math.sin(time * 6) * 6 * s;
+      const width = 104 * s + Math.cos(time * 5) * 4 * s;
+
+      // Color palette override when encased in Streak Freeze Ice
+      const outerCol = isFrozen ? '#0284c7' : tier.outerColor;
+      const midCol   = isFrozen ? '#38bdf8' : tier.midColor;
+      const coreCol  = isFrozen ? '#e0f2fe' : tier.coreColor;
+
+      // 1. Radial Aura Glow
+      const glowRadius = 125 * s + Math.sin(time * 4) * 8;
+      const aura = ctx.createRadialGradient(cx, baseY - height * 0.45, 5, cx, baseY - height * 0.45, glowRadius);
+      aura.addColorStop(0, isFrozen ? 'rgba(56, 189, 248, 0.42)' : hexToRgba(midCol, 0.42));
+      aura.addColorStop(0.6, isFrozen ? 'rgba(2, 132, 199, 0.14)' : hexToRgba(outerCol, 0.14));
+      aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(cx, baseY - height * 0.45, glowRadius, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Supernova Cosmic Shockwave Ring (30+ days)
+      if (!isFrozen && appState.currentStreak >= 30) {
+        const ringProgress = (time * 0.55) % 1;
+        const ringR = (55 + ringProgress * 85) * s;
+        ctx.save();
+        ctx.strokeStyle = `rgba(240, 171, 252, ${(1 - ringProgress) * 0.45})`;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(cx, baseY - height * 0.45, ringR, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 2. Outer Flame Silhouette (Duolingo Teardrop + Dancing Tongue)
+      ctx.save();
+      const outerGrad = ctx.createLinearGradient(cx, baseY - height, cx, baseY + 10);
+      outerGrad.addColorStop(0, midCol);
+      outerGrad.addColorStop(0.55, outerCol);
+      outerGrad.addColorStop(1, outerCol);
+
+      ctx.fillStyle = outerGrad;
+      ctx.shadowColor = midCol;
+      ctx.shadowBlur = 22 * s;
+
+      ctx.beginPath();
+      ctx.moveTo(cx, baseY + 12 * s);
+      // Left curve
+      ctx.bezierCurveTo(
+        cx - width * 0.85, baseY + 8 * s,
+        cx - width * 0.78, baseY - height * 0.52,
+        cx + flicker1, baseY - height
+      );
+      // Right curve
+      ctx.bezierCurveTo(
+        cx + width * 0.78, baseY - height * 0.52,
+        cx + width * 0.85, baseY + 8 * s,
+        cx, baseY + 12 * s
+      );
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // 3. Secondary Side Lick (gives motion when streak >= 3)
+      if (appState.currentStreak >= 3) {
+        ctx.save();
+        ctx.fillStyle = midCol;
+        ctx.globalAlpha = 0.85;
+        const sideOffset = Math.sin(time * 5.2) * 8 * s;
+        ctx.beginPath();
+        ctx.moveTo(cx - 18 * s, baseY - 10 * s);
+        ctx.quadraticCurveTo(
+          cx - width * 0.68 + sideOffset, baseY - height * 0.55,
+          cx - width * 0.34 + flicker2, baseY - height * 0.76
+        );
+        ctx.quadraticCurveTo(
+          cx - width * 0.2, baseY - height * 0.42,
+          cx - 18 * s, baseY - 10 * s
+        );
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 4. Inner Bright Flame Core
+      const innerH = height * 0.62;
+      const innerW = width * 0.54;
+      const innerGrad = ctx.createLinearGradient(cx, baseY - innerH, cx, baseY);
+      innerGrad.addColorStop(0, '#ffffff');
+      innerGrad.addColorStop(0.45, coreCol);
+      innerGrad.addColorStop(1, midCol);
+
+      ctx.fillStyle = innerGrad;
+      ctx.beginPath();
+      ctx.moveTo(cx, baseY + 4 * s);
+      ctx.bezierCurveTo(
+        cx - innerW * 0.8, baseY + 2 * s,
+        cx - innerW * 0.7, baseY - innerH * 0.55,
+        cx - flicker2 * 0.7, baseY - innerH
+      );
+      ctx.bezierCurveTo(
+        cx + innerW * 0.7, baseY - innerH * 0.55,
+        cx + innerW * 0.8, baseY + 2 * s,
+        cx, baseY + 4 * s
+      );
+      ctx.closePath();
+      ctx.fill();
+
+      // 5. Crystalline Ice Shield Hexagon Overlay when Frozen
+      if (isFrozen) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.85)';
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+        ctx.lineWidth = 3;
+        const shieldR = 92 * Math.max(0.75, s);
+        const shieldY = baseY - height * 0.42;
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const ang = (Math.PI / 3) * i - Math.PI / 6;
+          const px = cx + Math.cos(ang) * shieldR;
+          const py = shieldY + Math.sin(ang) * shieldR * 1.12;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function hexToRgba(hex, alpha) {
+      const clean = hex.replace('#', '');
+      const bigint = parseInt(clean, 16);
+      const r = (bigint >> 16) & 255;
+      const g = (bigint >> 8) & 255;
+      const b = bigint & 255;
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function animateCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const w = rect.width;
+      const h = rect.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const tier = getCurrentTier();
+      const isFrozen = appState.isFrozenState;
+      const speedMult = isFrozen ? 0.35 : (0.7 + tier.intensity * 0.65);
+      animTime += 0.024 * speedMult;
+
+      const cx = w / 2;
+      const baseY = h * 0.84;
+
+      // Emit ambient rising embers / smoke wisps
+      const spawnChance = appState.currentStreak === 0 ? 0.18 : Math.min(0.85, 0.25 + tier.intensity * 0.45);
+      if (Math.random() < spawnChance) {
+        particles.push({
+          x: cx + (Math.random() - 0.5) * 75 * tier.scale,
+          y: baseY - 25 * tier.scale - Math.random() * 40,
+          vx: (Math.random() - 0.5) * 0.9,
+          vy: isFrozen ? -(0.4 + Math.random() * 0.8) : -(1.1 + Math.random() * 2.2 * tier.intensity),
+          size: (1.8 + Math.random() * 3.4) * Math.max(0.65, tier.scale),
+          life: 1.0,
+          decay: 0.012 + Math.random() * 0.012,
+          color: isFrozen ? '#bae6fd' : tier.sparkColor
+        });
+      }
+
+      // Draw Flame
+      drawOrganicFlame(cx, baseY, tier.scale, animTime, tier, isFrozen);
+
+      // Update & Draw Rising Embers
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx + Math.sin(animTime * 4 + i) * 0.35;
+        p.y += p.vy;
+        p.life -= p.decay;
+
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Update & Draw Celebration Burst Particles
+      for (let i = burstParticles.length - 1; i >= 0; i--) {
+        const bp = burstParticles[i];
+        bp.x += bp.vx;
+        bp.y += bp.vy;
+        bp.vy += 0.12; // subtle gravity
+        bp.life -= bp.decay;
+
+        if (bp.life <= 0) {
+          burstParticles.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = bp.life;
+        ctx.fillStyle = bp.color;
+        ctx.beginPath();
+        ctx.arc(bp.x, bp.y, bp.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      requestAnimationFrame(animateCanvas);
+    }
+
+    // =========================================================================
+    // 7. EVENT LISTENERS & INITIALIZATION
+    // =========================================================================
+    document.getElementById('log-code-btn').addEventListener('click', logTodaysCode);
+
+    document.getElementById('code-note-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') logTodaysCode();
+    });
+
+    document.getElementById('sound-toggle-btn').addEventListener('click', () => {
+      appState.soundEnabled = !appState.soundEnabled;
+      document.getElementById('sound-on-icon').classList.toggle('hidden', !appState.soundEnabled);
+      document.getElementById('sound-off-icon').classList.toggle('hidden', appState.soundEnabled);
+      saveState();
+      if (appState.soundEnabled) playSound('ignite');
+    });
+
+    document.getElementById('toggle-sim-btn').addEventListener('click', () => {
+      const body = document.getElementById('sim-drawer-body');
+      const chev = document.getElementById('sim-chevron');
+      const isHidden = body.classList.toggle('hidden');
+      chev.style.transform = isHidden ? 'rotate(0deg)' : 'rotate(180deg)';
+    });
+
+    window.addEventListener('resize', resizeCanvas);
+
+    window.onload = function () {
+      loadState();
+      // Sync sound icon on load
+      document.getElementById('sound-on-icon').classList.toggle('hidden', !appState.soundEnabled);
+      document.getElementById('sound-off-icon').classList.toggle('hidden', appState.soundEnabled);
+
+      evaluateStreakStatus(false);
+      renderAll(false);
+      updateCountdownClock();
+      setInterval(updateCountdownClock, 1000);
+
+      resizeCanvas();
+      animateCanvas();
+    };
+  </script>
+</body>
+</html>
