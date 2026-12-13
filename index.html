@@ -124,6 +124,9 @@
       border-radius: 9999px;
     }
   </style>
+  <meta name="theme-color" content="#131f24" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
 </head>
 <body class="min-h-screen flex flex-col justify-between antialiased selection:bg-orange-500 selection:text-white">
 
@@ -149,6 +152,8 @@
 
     <!-- HUD Pills: Streak Freezes + Best Streak + Audio Toggle -->
     <div class="flex items-center gap-2 sm:gap-3">
+      <button id="cloud-btn" class="px-2.5 py-1.5 rounded-2xl bg-[#1a2a32] border border-[#293e48] text-xs font-extrabold text-slate-300 cursor-pointer">☁️ <span id="cloud-label">Local</span></button>
+      <button id="install-btn" class="hidden px-2.5 py-1.5 rounded-2xl bg-orange-500/20 border border-orange-400/40 text-xs font-extrabold text-orange-300 cursor-pointer" aria-label="Install app">📲</button>
       <!-- Streak Freeze Shield Counter (Max 3) -->
       <div id="freeze-hud" class="flex items-center gap-1.5 bg-[#1a2a32] border border-[#293e48] px-3 py-1.5 rounded-2xl shadow-sm" title="Streak Freezes protect your streak for up to 3 missed days">
         <div id="freeze-icons" class="flex items-center gap-1">
@@ -1380,6 +1385,142 @@
       resizeCanvas();
       animateCanvas();
     };
+  </script>
+
+  <div id="cloud-modal" class="hidden fixed inset-0 z-50 bg-black/75 p-4 overflow-y-auto">
+    <div class="max-w-md mx-auto mt-10 rounded-3xl bg-[#1a2a32] border border-[#293e48] p-5 space-y-3 text-xs">
+      <div class="flex justify-between items-center"><b class="text-base">Cloud Sync</b><button id="cloud-close" class="px-2 py-1">✕</button></div>
+      <p id="cloud-status" class="text-slate-400">Local storage only.</p>
+      <textarea id="fb-config" rows="5" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}' class="w-full bg-[#131f24] border border-[#2e4450] rounded-xl p-2 font-mono"></textarea>
+      <div class="flex gap-2">
+        <button id="fb-save" class="flex-1 py-2 rounded-xl bg-orange-500 text-slate-950 font-black">Save config</button>
+        <button id="google-in" class="flex-1 py-2 rounded-xl bg-white text-slate-900 font-black">Google sign in</button>
+        <button id="google-out" class="px-3 rounded-xl bg-slate-700">Sign out</button>
+      </div>
+      <textarea id="backup" rows="2" placeholder="Backup code (works without Firebase)" class="w-full bg-[#131f24] border border-[#2e4450] rounded-xl p-2 font-mono"></textarea>
+      <div class="flex gap-2">
+        <button id="backup-copy" class="flex-1 py-2 rounded-xl bg-slate-700">Copy backup</button>
+        <button id="backup-restore" class="flex-1 py-2 rounded-xl bg-slate-700">Restore backup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PWA + Cloud Sync add-on: separate script, so a failure here can't blank the app -->
+  <script>
+  (() => {
+    const $ = id => document.getElementById(id);
+    const CFG_KEY = 'codestreak_custom_firebase_config';
+    const SDK = 'https://www.gstatic.com/firebasejs/11.6.1/firebase-';
+
+    /* ---------- Install ---------- */
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+    let installEvent;
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault(); installEvent = e; $('install-btn').classList.remove('hidden');
+    });
+    $('install-btn').onclick = async () => {
+      installEvent.prompt(); await installEvent.userChoice; $('install-btn').classList.add('hidden');
+    };
+
+    /* ---------- Change tracking ---------- */
+    let auth, db, user, stop, lastPrint = null;
+    const print = s => JSON.stringify([s.currentStreak, s.bestStreak, s.freezesRemaining,
+      s.lastCompletedDate, s.logs, s.simulatedDayOffset]);
+    const status = (label, text) => { $('cloud-label').textContent = label; $('cloud-status').textContent = text; };
+    const push = () => {
+      if (!user) return;
+      if (!appState.updatedAt && appState.currentStreak > 0) appState.updatedAt = Date.now();
+      db.collection('users').doc(user.uid).set(JSON.parse(JSON.stringify(appState)))
+        .catch(e => status('Error', 'Sync failed: ' + e.message));
+    };
+
+    const localSave = saveState;
+    saveState = function () {
+      const changed = lastPrint !== null && print(appState) !== lastPrint;
+      if (changed) { appState.updatedAt = Date.now(); lastPrint = print(appState); }
+      localSave();
+      if (changed) push();
+    };
+
+    function refresh() {
+      lastPrint = print(appState);
+      evaluateStreakStatus(true);
+      renderAll(true);
+    }
+
+    function listen() {
+      stop = db.collection('users').doc(user.uid).onSnapshot(snap => {
+        status('Synced', 'Signed in as ' + user.email);
+        if (!snap.exists) { if (!snap.metadata.fromCache) push(); return; }
+        const remote = snap.data();
+        if (print(remote) === print(appState)) return;
+        if ((remote.updatedAt || 0) >= (appState.updatedAt || 0)) {
+          appState = { ...remote, soundEnabled: appState.soundEnabled };
+          lastPrint = print(appState);
+          localSave();
+          refresh();
+        } else push();
+      }, e => status('Error', 'Firestore error: ' + e.message));
+    }
+
+    const load = src => new Promise((ok, fail) => {
+      const s = document.createElement('script');
+      s.src = src; s.onload = ok; s.onerror = () => fail(new Error('Could not load Firebase'));
+      document.head.appendChild(s);
+    });
+
+    async function connect() {
+      try {
+        const cfg = JSON.parse(localStorage.getItem(CFG_KEY));
+        if (!cfg) return;
+        $('fb-config').value = JSON.stringify(cfg, null, 2);
+        await load(SDK + 'app-compat.js');
+        await load(SDK + 'auth-compat.js');
+        await load(SDK + 'firestore-compat.js');
+        firebase.initializeApp(cfg);
+        auth = firebase.auth(); db = firebase.firestore();
+        auth.onAuthStateChanged(u => {
+          if (stop) stop();
+          user = u;
+          u ? listen() : status('Sign in', 'Firebase connected. Sign in to sync.');
+        });
+      } catch (e) { status('Local', e.message); }
+    }
+
+    /* ---------- Buttons ---------- */
+    $('cloud-btn').onclick = () => $('cloud-modal').classList.remove('hidden');
+    $('cloud-close').onclick = () => $('cloud-modal').classList.add('hidden');
+    $('fb-save').onclick = () => {
+      try {
+        const cfg = JSON.parse($('fb-config').value);
+        if (!cfg.apiKey || !cfg.projectId) throw new Error('apiKey or projectId missing');
+        localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+        location.reload();
+      } catch (e) { $('cloud-status').textContent = 'Invalid JSON: ' + e.message; }
+    };
+    $('google-in').onclick = () => {
+      if (!auth) return void ($('cloud-status').textContent = 'Save your Firebase config first.');
+      auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())
+        .catch(e => $('cloud-status').textContent = e.message);
+    };
+    $('google-out').onclick = () => auth && auth.signOut();
+    $('backup-copy').onclick = () => {
+      $('backup').value = btoa(unescape(encodeURIComponent(JSON.stringify(appState))));
+      $('backup').select(); document.execCommand('copy');
+    };
+    $('backup-restore').onclick = () => {
+      try {
+        const data = JSON.parse(decodeURIComponent(escape(atob($('backup').value.trim()))));
+        if (typeof data.currentStreak !== 'number') throw new Error();
+        appState = { ...appState, ...data };
+        saveState(); refresh();
+        $('cloud-status').textContent = 'Backup restored.';
+      } catch (e) { $('cloud-status').textContent = 'Invalid backup code.'; }
+    };
+
+    // Runs after the app's own window.onload
+    window.addEventListener('load', () => { lastPrint = print(appState); connect(); });
+  })();
   </script>
 </body>
 </html>
